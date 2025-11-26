@@ -1,37 +1,69 @@
-# 🦙 Shibaditya-3B — Fine-Tuned LLaMA 3.2 (3B)
+# 🧠 shibaditya-3B — Fine-Tuned LLaMA Model
 
-Shibaditya-3B is a fine-tuned version of **unsloth/Llama-3.2-3B-Instruct** trained using **SFT (Supervised Fine-Tuning)** with **Unsloth**.
+This repository contains **shibaditya-3B**, a fine-tuned LLaMA-3.2-3B model trained using **Unsloth** for instruction following, reasoning, and domain-specific tasks.
 
----
-
-## 📚 Dataset
-**FineTome-100K**  
-https://huggingface.co/datasets/mlabonne/FineTome-100k
-
-Contains high-quality ShareGPT-style multi-turn conversations ideal for instruction tuning.
+The goal of this fine-tuning project was to create a fast, lightweight, instruction-optimized model that runs efficiently on consumer hardware.
 
 ---
 
-## 🧠 Training Summary
-- Base Model: LLaMA-3.2-3B-Instruct  
-- Precision: 4-bit QLoRA  
-- Max Seq Len: 2048  
-- Method: SFTTrainer (Unsloth)  
-- Epochs: 1  
+## 🚀 Model Overview
 
-### Key Code:
+- **Base Model:** LLaMA-3.2-3B-Instruct  
+- **Fine-Tuning Framework:** Unsloth  
+- **Training Type:** Supervised Fine-Tuning (SFT)  
+- **Precision:** 4-bit QLoRA  
+- **Context Length:** 2048  
+- **Dataset:** Custom instruction-response dataset (link below)  
+- **Output Models:**  
+  - 🧩 PyTorch model (`pytorch_model.bin`)  
+  - 🧩 GGUF version for local inference / Ollama  
+
+---
+
+## 📚 Dataset Used
+
+Model trained on the following dataset:
+
+📌 **Dataset:** https://huggingface.co/datasets/mlabonne/FineTome-100k
+
+The dataset follows **instruction → response** format suitable for LLaMA fine-tuning.
+
+---
+
+## 📊 Training Matrices
+
+All training-related graphs are stored inside the **`matrices/`** folder.
+
+### 🔹 Training Loss Curve
+![train_loss](./matrices/train_loss.png)
+
+### 🔹 Gradient Norm
+![grad_norm](./matrices/grad_norm.png)
+
+### 🔹 Learning Rate Schedule
+![learning_rate](./matrices/learning.png)
+
+These help visualize training stability and convergence.
+
+---
+
+## 🛠️ How to Use This Model
+
+### **1️⃣ Load with Hugging Face Transformers**
+
 ```python
-from unsloth import FastLanguageModel, SFTTrainer
-from datasets import load_dataset
+from transformers import AutoModelForCausalLM, AutoTokenizer
 
-model, tokenizer = FastLanguageModel.from_pretrained(
-    "unsloth/Llama-3.2-3B-Instruct", 
-    max_seq_length=2048, 
-    load_in_4bit=True
+model = AutoModelForCausalLM.from_pretrained("Shibadityadeb/shibaditya-3B")
+tokenizer = AutoTokenizer.from_pretrained("Shibadityadeb/shibaditya-3B")
+
+prompt = "Explain boosting in machine learning."
+inputs = tokenizer(prompt, return_tensors="pt")
+
+outputs = model.generate(
+    **inputs,
+    max_new_tokens=200,
+    temperature=0.7
 )
 
-dataset = load_dataset("mlabonne/FineTome-100k", split="train")
-dataset = dataset.map(lambda x: {"text": tokenizer.apply_chat_template(x["conversations"], tokenize=False)})
-
-trainer = SFTTrainer(model=model, tokenizer=tokenizer, train_dataset=dataset)
-trainer.train()
+print(tokenizer.decode(outputs[0], skip_special_tokens=True))
